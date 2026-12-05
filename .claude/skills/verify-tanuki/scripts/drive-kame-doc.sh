@@ -11,8 +11,8 @@ N22=$(ls -d "$HOME"/.nvm/versions/node/v22*/bin 2>/dev/null | tail -1)
 [ -n "$N22" ] && export PATH="$N22:$PATH"
 freeport() { node -e 'const s=require("net").createServer().listen(0,()=>{console.log(s.address().port);s.close()})'; }
 fail() { echo "FAIL: $*" >&2; exit 1; }
-PIDS=()
-cleanup() { for p in "${PIDS[@]:-}"; do [ -n "$p" ] && kill "$p" 2>/dev/null; done; rm -rf "$TMP"; }
+PORTS=()
+cleanup() { for p in "${PORTS[@]:-}"; do [ -n "$p" ] && lsof -ti "tcp:$p" -sTCP:LISTEN | xargs kill 2>/dev/null; done; rm -rf "$TMP"; }
 trap cleanup EXIT
 
 [ -f "$DOC" ] || fail "docs/kame-integration.md missing"
@@ -21,7 +21,7 @@ trap cleanup EXIT
 start() { # port db [token]
   (cd "$ROOT/apps/api" && PORT=$1 HOST=127.0.0.1 SERVE_WEB=0 TANUKI_DB_PATH="$2" TANUKI_API_TOKEN="${3:-}" \
     pnpm exec tsx src/index.ts >"$TMP/server-$1.log" 2>&1) &
-  PIDS+=($!)
+  PORTS+=("$1")
   for _ in $(seq 60); do curl -sf "http://127.0.0.1:$1/api/health" >/dev/null && return 0; sleep 0.5; done
   cat "$TMP/server-$1.log"; fail "server on $1 not ready"
 }
@@ -30,7 +30,7 @@ start "$PORT" "$TMP/t.db"
 
 # Seed through the app's own routes, same figures the doc shows.
 curl -sf -X PUT -H 'content-type: application/json' "$BASE/api/household" \
-  -d '{"loan":{"balance":600000,"offset":50000,"annualRate":0.06,"remainingYears":25,"interestOnly":false},"you":{"salary":150000,"taxableIncome":150000}}' >/dev/null || fail "seed household"
+  -d '{"loan":{"balance":600000,"offset":50000,"annualRate":0.06,"remainingYears":25,"interestOnly":false},"you":{"salary":150000,"taxableIncome":150000},"assumptions":{"horizonYears":2}}' >/dev/null || fail "seed household"
 T=$(curl -sf -X POST -H 'content-type: application/json' "$BASE/api/trackers" \
   -d '{"label":"Recycle 60k","startDate":"2027-01","allocation":{"debt_recycle_you_growth":60000,"offset":40000}}') || fail "seed tracker"
 ID=$(jq -r '.tracker.id' <<<"$T")
