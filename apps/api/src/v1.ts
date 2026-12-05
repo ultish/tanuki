@@ -1,5 +1,6 @@
 import type { Household, MonthRow, Person, Tracker } from "@tanuki/core";
 import type Database from "better-sqlite3";
+import { createHash, timingSafeEqual } from "node:crypto";
 import type { Hono } from "hono";
 import { getJson } from "./db.js";
 
@@ -79,6 +80,12 @@ function strategy(t: Tracker) {
   };
 }
 
+/** Compares SHA-256 digests so the check is constant time whatever the lengths. */
+function sameSecret(presented: string, expected: string): boolean {
+  const digest = (v: string) => createHash("sha256").update(v).digest();
+  return timingSafeEqual(digest(presented), digest(expected));
+}
+
 export function registerV1Routes(
   app: Hono,
   deps: { db: () => Database.Database; loadHousehold: () => Household },
@@ -88,7 +95,7 @@ export function registerV1Routes(
   app.use("/api/v1/*", async (c, next) => {
     const token = process.env.TANUKI_API_TOKEN?.trim();
     if (token && c.req.method !== "OPTIONS") {
-      if (c.req.header("authorization") !== `Bearer ${token}`) {
+      if (!sameSecret(c.req.header("authorization") ?? "", `Bearer ${token}`)) {
         return c.json({ error: "Missing or invalid bearer token." }, 401);
       }
     }
