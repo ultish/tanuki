@@ -3,7 +3,6 @@ import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import {
   customScenario,
-  defaultHousehold,
   EXPLAINERS,
   FY_2026_27,
   mergeHousehold,
@@ -15,8 +14,10 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import fs from "node:fs";
 import path from "node:path";
-import { getDbPath, getJson, openDb, setJson } from "./db.js";
+import { getDbPath, openDb, setJson } from "./db.js";
+import { loadHousehold as loadHousehold_ } from "./household.js";
 import { registerTrackingRoutes } from "./tracking.js";
+import { registerV1Routes } from "./v1.js";
 
 let db = openDb();
 const app = new Hono();
@@ -53,10 +54,7 @@ app.use(
   }),
 );
 
-function loadHousehold(): Household {
-  const stored = getJson<Household>(db, "household");
-  return stored ? mergeHousehold(defaultHousehold(), stored) : defaultHousehold();
-}
+const loadHousehold = () => loadHousehold_(db);
 
 app.get("/api/health", (c) =>
   c.json({
@@ -100,6 +98,7 @@ app.post("/api/run", async (c) => {
 });
 
 registerTrackingRoutes(app, { db: () => db, loadHousehold });
+registerV1Routes(app, { db: () => db, loadHousehold });
 
 if (serveWeb && webDistAbs) {
   const rel = path.relative(process.cwd(), webDistAbs) || ".";
