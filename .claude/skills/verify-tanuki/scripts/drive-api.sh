@@ -13,6 +13,8 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 cleanup() { [ -n "${PID:-}" ] && kill "$PID" 2>/dev/null; rm -rf "$TMP"; }
 trap cleanup EXIT
 
+. "$(dirname "$0")/preflight.sh"
+preflight
 (cd "$ROOT" && pnpm --filter @tanuki/core build >/dev/null) || fail "core build"
 cd "$ROOT/apps/api"
 PORT=$PORT HOST=127.0.0.1 SERVE_WEB=0 TANUKI_DB_PATH="$TMP/t.db" pnpm exec tsx src/index.ts >"$TMP/server.log" 2>&1 &
