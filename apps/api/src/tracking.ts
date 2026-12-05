@@ -243,6 +243,33 @@ export function registerTrackingRoutes(
     return c.json(viewTracker(t, deps.loadHousehold(), loadLog(), loadLink()), 201);
   });
 
+  /**
+   * Read-only, versioned summary of every tracked plan for outside readers
+   * (kame). Unlike GET /api/trackers it carries the frozen allocation.
+   */
+  app.get("/api/v1/strategies", (c) =>
+    c.json({
+      version: 1,
+      strategies: loadTrackers().map((t) => {
+        const a = t.baseline.allocation;
+        return {
+          id: t.id,
+          label: t.label,
+          scenarioLabel: t.scenarioLabel,
+          createdAt: t.createdAt,
+          startDate: t.startDate,
+          parentId: t.parentId,
+          horizonYears: t.baseline.household.assumptions.horizonYears,
+          allocation: a,
+          debtRecycledAmount:
+            (a.debt_recycle_you_growth ?? 0) + (a.debt_recycle_you_income ?? 0),
+          investmentLoanRate: t.baseline.household.assumptions.investmentLoanRate,
+          risuPortfolios: t.risuPortfolios,
+        };
+      }),
+    }),
+  );
+
   app.get("/api/trackers/:id", (c) => {
     const t = findTracker(c.req.param("id"));
     if (!t) return c.json({ error: "No such tracker." }, 404);
