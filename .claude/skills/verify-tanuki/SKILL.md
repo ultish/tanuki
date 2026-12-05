@@ -22,6 +22,10 @@ Ready: the log line `tanuki api http://127.0.0.1:18790` and `curl -f :18790/api/
 
 Node: `better-sqlite3` is a native addon. With `--ignore-scripts` it is not built, and it fails to load on Node 26. Use Node 22 (the script picks `~/.nvm/versions/node/v22*/bin` if present) and fetch the prebuilt binary once: `cd node_modules/.pnpm/better-sqlite3@*/node_modules/better-sqlite3 && npx prebuild-install`. This is verification scaffolding, not part of the repo.
 
+## Preflight
+
+Both drive scripts source `scripts/preflight.sh` first. With no `node_modules` they exit non-zero with one line naming `pnpm install --frozen-lockfile --ignore-scripts` (they do not install). With deps but no `packages/core/dist` they print and run `pnpm --filter @tanuki/core build`, and if that fails exit naming it. `scripts/drive-preflight.sh` proves this on copies of the checkout: `yagura evidence run --page verify-tanuki -- .claude/skills/verify-tanuki/scripts/drive-preflight.sh` (run from an installed checkout).
+
 ## Doctor
 
 `curl -sf $BASE/api/health | jq .` must show `service: "tanuki"` and the `dbPath` you passed. If it shows another db path the port is owned by someone else's instance; pick another port.

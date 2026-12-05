@@ -16,6 +16,8 @@ cleanup() { for p in "${PORTS[@]:-}"; do [ -n "$p" ] && lsof -ti "tcp:$p" -sTCP:
 trap cleanup EXIT
 
 [ -f "$DOC" ] || fail "docs/kame-integration.md missing"
+. "$(dirname "$0")/preflight.sh"
+preflight
 (cd "$ROOT" && pnpm --filter @tanuki/core build >/dev/null) || fail "core build"
 
 start() { # port db [token]
