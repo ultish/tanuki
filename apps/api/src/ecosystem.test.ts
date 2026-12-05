@@ -1,13 +1,16 @@
 import { Hono } from "hono";
 import { serve } from "@hono/node-server";
 import type { AddressInfo } from "node:net";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { registerEcosystemRoutes } from "./ecosystem.js";
 
+const ENV = ["RISU_URL", "KAME_URL", "TANUKI_URL"];
 const servers: { close: () => void }[] = [];
+const clearEnv = () => ENV.forEach((k) => delete process.env[k]);
+beforeEach(clearEnv);
 afterEach(() => {
   while (servers.length) servers.pop()!.close();
-  for (const k of ["RISU_URL", "KAME_URL", "TANUKI_URL"]) delete process.env[k];
+  clearEnv();
 });
 
 async function listen(handler: (c: any) => Response | Promise<Response>) {
@@ -46,17 +49,27 @@ describe("GET /api/ecosystem-status", () => {
     expect(byId.tanuki.up).toBe(true);
   });
 
-  it("treats an unhealthy response and a hung sibling as down, within the timeout", async () => {
+  it("reports a sibling answering 500 as down while the others stay up", async () => {
     process.env.RISU_URL = await listen((c) => c.json({ error: "x" }, 500));
-    process.env.KAME_URL = await listen(() => new Promise<Response>(() => {}));
-    const t = Date.now();
-    const { body } = await status();
-    expect(Date.now() - t).toBeLessThan(2000);
-    expect(body.apps.find((a: any) => a.id === "risu").up).toBe(false);
-    expect(body.apps.find((a: any) => a.id === "kame").up).toBe(false);
+    process.env.KAME_URL = await listen((c) => c.json({ ok: true }));
+    const { res, body } = await status();
+    expect(res.status).toBe(200);
+    const up = Object.fromEntries(body.apps.map((a: any) => [a.id, a.up]));
+    expect(up).toEqual({ risu: false, tanuki: true, kame: true });
   });
 
-  it("defaults to the hana-server names and strips a trailing slash from env URLs", async () => {
+  it("reports a hung sibling as down within the timeout, still answering 200", async () => {
+    process.env.RISU_URL = await listen(() => new Promise<Response>(() => {}));
+    process.env.KAME_URL = await listen((c) => c.json({ ok: true }));
+    const t = Date.now();
+    const { res, body } = await status();
+    expect(Date.now() - t).toBeLessThan(2000);
+    expect(res.status).toBe(200);
+    const up = Object.fromEntries(body.apps.map((a: any) => [a.id, a.up]));
+    expect(up).toEqual({ risu: false, tanuki: true, kame: true });
+  });
+
+  it("uses the hana-server defaults, and env URLs override them with trailing slash stripped", async () => {
     process.env.TANUKI_URL = "http://t.example/";
     const { body } = await status();
     const urls = Object.fromEntries(body.apps.map((a: any) => [a.id, a.url]));
