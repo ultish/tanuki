@@ -16,6 +16,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { getDbPath, openDb, setJson } from "./db.js";
 import { loadHousehold as loadHousehold_ } from "./household.js";
+import { registerEcosystemRoutes } from "./ecosystem.js";
 import { registerTrackingRoutes } from "./tracking.js";
 import { registerV1Routes } from "./v1.js";
 
@@ -98,6 +99,7 @@ app.post("/api/run", async (c) => {
 });
 
 registerTrackingRoutes(app, { db: () => db, loadHousehold });
+registerEcosystemRoutes(app);
 registerV1Routes(app, { db: () => db, loadHousehold });
 
 if (serveWeb && webDistAbs) {

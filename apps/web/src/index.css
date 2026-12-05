@@ -1430,3 +1430,72 @@ code {
   position: static;
   padding-top: 0.6rem;
 }
+
+.eco-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 1.5rem;
+  row-gap: 0.25rem;
+  padding-block: 0.5rem;
+  padding-inline: clamp(0.75rem, 3vw, 2rem);
+  background: oklch(0.2 0.04 265);
+  color: oklch(0.95 0.01 265);
+  font-size: 0.9rem;
+}
+
+.eco-bar a {
+  color: inherit;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding-block: 0.25rem;
+  border-radius: 0.25rem;
+}
+
+.eco-bar a:focus-visible {
+  outline: 2px solid oklch(0.8 0.12 85);
+  outline-offset: 2px;
+}
+
+.eco-bar a:active {
+  opacity: 0.7;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .eco-bar a:hover {
+    text-decoration: underline;
+  }
+}
+
+.eco-brand {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.eco-links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.25rem;
+  row-gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eco-dot {
+  inline-size: 0.6rem;
+  block-size: 0.6rem;
+  border-radius: 50%;
+  background: oklch(0.6 0.02 265);
+}
+
+.eco-dot[data-up="true"] {
+  background: oklch(0.72 0.17 150);
+}
+
+.eco-dot[data-up="false"] {
+  background: oklch(0.62 0.22 27);
+}
