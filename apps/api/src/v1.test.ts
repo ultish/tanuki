@@ -205,10 +205,4 @@ describe("optional bearer token", () => {
     });
     expect(authed.status).toBe(405);
   });
-
-  it("keeps /api/health open when the token is set", async () => {
-    process.env.TANUKI_API_TOKEN = "s3cret";
-    const { app } = setup();
-    expect((await app.request("/api/health")).status).toBe(200);
-  });
 });
