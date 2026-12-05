@@ -9,3 +9,4 @@ Returns `200 {apps:[{id,name,url,up}]}` for ids `risu`, `tanuki`, `kame`, in tha
 The web bar (`apps/web/src/EcosystemBar.tsx`) renders above every view, polls this every 30s, and links each name to `url`.
 
 Drive: `yagura evidence run --page tanuki-ecosystem -- .claude/skills/verify-tanuki/scripts/drive-ecosystem.sh`
+UI drive (headless Chrome, both views): `yagura evidence run --page tanuki-ecosystem -- .claude/skills/verify-tanuki/scripts/drive-ecosystem-ui.sh`
