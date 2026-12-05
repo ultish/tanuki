@@ -174,4 +174,35 @@ describe("optional bearer token", () => {
     ).toBe(200);
     expect((await app.request("/api/trackers")).status).toBe(200);
   });
+
+  it("rejects every non-matching credential with the same 401 body", async () => {
+    process.env.TANUKI_API_TOKEN = "s3cret";
+    const { app } = setup();
+    const headers: Array<Record<string, string>> = [
+      {},
+      { authorization: "Bearer wrong!" },
+      { authorization: "Bearer s3cre" },
+      { authorization: "Bearer s3cret-and-much-longer-than-the-real-token" },
+      { authorization: "Bearer " },
+      { authorization: "Basic s3cret" },
+      { authorization: "s3cret" },
+      { authorization: "bearer s3cret" },
+    ];
+    for (const h of headers) {
+      const res = await app.request("/api/v1/finances", { headers: h });
+      expect(res.status, JSON.stringify(h)).toBe(401);
+      expect(await res.json()).toEqual({ error: "Missing or invalid bearer token." });
+    }
+  });
+
+  it("still answers 401 before 405 on unauthenticated writes", async () => {
+    process.env.TANUKI_API_TOKEN = "s3cret";
+    const { app } = setup();
+    expect((await app.request("/api/v1/finances", { method: "POST" })).status).toBe(401);
+    const authed = await app.request("/api/v1/finances", {
+      method: "POST",
+      headers: { authorization: "Bearer s3cret" },
+    });
+    expect(authed.status).toBe(405);
+  });
 });
