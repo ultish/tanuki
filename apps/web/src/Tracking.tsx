@@ -1282,7 +1282,7 @@ function Committed({
         {name("you")} and {money(sac.spouse)} for {name("spouse")}; idle offset{" "}
         {!opening.ongoing.sweepIdleOffset
           ? "left in the offset"
-          : opening.ongoing.idleOffsetUse === "recycle" || opening.ongoing.idleOffsetUse === "recycle_from_start"
+          : opening.ongoing.idleOffsetUse === "recycle"
             ? "debt-recycled into shares"
             : opening.ongoing.idleOffsetUse === "repay_investment"
               ? "used to repay the investment loan, then swept into shares"

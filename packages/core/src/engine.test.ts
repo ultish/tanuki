@@ -667,7 +667,7 @@ describe("idle offset use", () => {
     remainingYears: 25,
     interestOnly: true,
   };
-  const withUse = (idleOffsetUse: "shares" | "recycle" | "recycle_from_start" | "repay_investment") =>
+  const withUse = (idleOffsetUse: "shares" | "recycle" | "repay_investment") =>
     hush({
       loan,
       assumptions: defaultAssumptions({ ...zeroMarket, sweepIdleOffset: true, idleOffsetUse }),
@@ -686,22 +686,13 @@ describe("idle offset use", () => {
     expect(r.homeLoan).toBeLessThan(100_000);
   });
 
-  it("recycle_from_start also converts the starting offset on day one", () => {
-    const h = withUse("recycle_from_start");
-    const r = runScenario(h, def("o", { offset: h.lumpSum }));
-    const day0 = r.years[0]!;
-    expect(day0.homeLoan).toBeCloseTo(0, 0);
-    expect(day0.investmentLoan).toBeCloseTo(100_000, 0);
-    expect(day0.offset).toBeCloseTo(0, 0);
-  });
-
-  it("recycle_from_start leaves an offset below the loan balance alone", () => {
+  it("recycle leaves an offset below the loan balance alone, lump included", () => {
     const h = hush({
       loan: { ...loan, balance: 521_000, offset: 250_000 },
       assumptions: defaultAssumptions({
         ...zeroMarket,
         sweepIdleOffset: true,
-        idleOffsetUse: "recycle_from_start",
+        idleOffsetUse: "recycle",
         minimumCash: 30_000,
       }),
     });
@@ -710,6 +701,13 @@ describe("idle offset use", () => {
     expect(day0.investmentLoan).toBeCloseTo(0, 0);
     expect(day0.homeLoan).toBeCloseTo(521_000, 0);
     expect(day0.offset).toBeCloseTo(250_000 + h.lumpSum, 0);
+  });
+
+  it("an old saved recycle_from_start becomes continuous recycling", () => {
+    const merged = mergeHousehold(defaultHousehold(), {
+      assumptions: { idleOffsetUse: "recycle_from_start" },
+    });
+    expect(merged.assumptions.idleOffsetUse).toBe("recycle");
   });
 
   it("recycle never drops the offset below the buffer", () => {

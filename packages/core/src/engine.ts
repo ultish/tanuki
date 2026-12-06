@@ -684,8 +684,8 @@ export function simulate(
         ? Math.max(state.homeLoan, restrictedOffset + minimumCash) + holidayProvision
         : Math.max(state.homeLoan, liquid);
 
-    if (a.idleOffsetUse === "recycle" || a.idleOffsetUse === "recycle_from_start") {
-      // Newly generated cash above the buffer is paid onto the home loan and
+    if (a.idleOffsetUse === "recycle") {
+      // Newly generated cash above the parity floor is paid onto the home loan and
       // redrawn into the investment split. The offset gives up exactly what the loan
       // drops by, so loan interest is unchanged and the new shares are
       // funded by deductible debt. The floor is the same parity floor the
@@ -694,7 +694,7 @@ export function simulate(
       const amount = Math.min(
         Math.max(0, state.offset - parityFloor()),
         state.homeLoan,
-        a.idleOffsetUse === "recycle_from_start" ? Infinity : freshSurplus,
+        freshSurplus,
       );
       if (amount > 0.5) {
         const loanBefore = state.homeLoan;

@@ -202,15 +202,13 @@ export type Assumptions = {
    * - `shares`: offset above the home loan balance buys unlevered growth
    *   shares in the spouse's name.
    * - `recycle`: continuous debt recycling of cash the household generates
-   *   after the plan starts. That surplus, above the cash buffer (not above
-   *   the loan: paying offset cash onto the loan lowers both, so parity never
-   *   frees it), is paid onto the home loan and redrawn as investment loan
-   *   buying shares in your name, up to the loan balance. The starting offset
-   *   and the lump's leftovers are never recycled; they follow `shares`, as
-   *   does anything once the home loan is gone.
-   * - `recycle_from_start`: as `recycle`, but from day one: the starting
-   *   offset and the lump's leftovers above the cash buffer are recycled too,
-   *   not just later surplus. Leverages your existing savings.
+   *   after the plan starts. Once that surplus lifts the offset above the
+   *   parity floor (the home loan balance or the liquid buffer, whichever is
+   *   bigger), the excess is paid onto the home loan and redrawn as
+   *   investment loan buying shares in your name, up to the loan balance.
+   *   The starting offset and the lump are never touched: where the lump
+   *   goes is the strategy's decision, not this setting's. Anything the
+   *   recycle cannot place (the home loan is gone) follows `shares`.
    * - `repay_investment`: offset above the home loan balance pays down the
    *   investment loan first, then the rest goes to `shares`.
    */
@@ -467,7 +465,7 @@ export const HOLDING_KEYS: readonly HoldingKey[] = [
 ];
 
 /** An allocation bucket, or the idle-offset sweep. */
-export type IdleOffsetUse = "shares" | "recycle" | "recycle_from_start" | "repay_investment";
+export type IdleOffsetUse = "shares" | "recycle" | "repay_investment";
 
 export type FlowKey = BucketId | "sweep";
 export type Flows = Partial<Record<FlowKey, number>>;

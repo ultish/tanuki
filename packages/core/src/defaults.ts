@@ -3,6 +3,7 @@ import { lastDollarPit, monthsBetweenIso, round2 } from "./tax.js";
 import type {
   Assumptions,
   Household,
+  IdleOffsetUse,
   LaterLease,
   PayEvent,
   Person,
@@ -210,6 +211,11 @@ export function mergeHousehold(
     assumptions: {
       ...base.assumptions,
       ...(p.assumptions ?? {}),
+      // `recycle_from_start` was removed: the lump's placement is the
+      // strategy's job. Old saves fall back to continuous recycling.
+      idleOffsetUse: ((p.assumptions?.idleOffsetUse as string | undefined) === "recycle_from_start"
+        ? "recycle"
+        : (p.assumptions?.idleOffsetUse ?? base.assumptions.idleOffsetUse)) as IdleOffsetUse,
       growthAsset: {
         ...base.assumptions.growthAsset,
         ...(p.assumptions?.growthAsset ?? {}),

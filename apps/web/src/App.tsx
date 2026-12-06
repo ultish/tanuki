@@ -582,8 +582,8 @@ function HouseholdForm({
 
       <div className="section">
         <h3>
-          <Tip text="Offset builds up to whichever is bigger — enough to fully cover the home loan (so you stop paying home-loan interest), or the cash you leave uninvested. Only once it's past that does the excess get invested. The split itself is not offset.">
-            Idle offset
+          <Tip text="The lump itself is placed by the strategy you pick in the list. These settings only decide what happens to extra cash after that. Offset builds up to whichever is bigger — enough to fully cover the home loan (so you stop paying home-loan interest), or the cash you leave uninvested. Only once it's past that does the excess get invested. The split itself is not offset.">
+            After the lump: ongoing cash
           </Tip>
         </h3>
         <label className="check">
@@ -593,7 +593,7 @@ function HouseholdForm({
             onChange={(e) => setA({ sweepIdleOffset: e.target.checked })}
           />
           <Tip text="Each month, offset above the home loan balance (or the cash you leave uninvested, whichever is bigger) buys growth shares in your spouse's name. Unlevered. Turn this off to leave the cash sitting in the offset instead.">
-            Invest offset above loan parity
+            Put cash above loan parity to work
           </Tip>
         </label>
         <label className="check">
@@ -607,8 +607,8 @@ function HouseholdForm({
           </Tip>
         </label>
         <Field
-          label="Idle offset goes to"
-          tip="Shares: offset above the home loan balance buys unlevered shares in your spouse's name. Debt recycle: cash you generate after the plan starts (your monthly surplus), above your cash buffer, is paid onto the home loan and redrawn as investment loan buying shares in your name, until the home loan is gone. Debt recycle from the start does the same but also converts your starting offset and whatever the lump leaves in it, above the buffer, on day one — that leverages your existing savings. This is leverage — it only pays if the shares beat your after-tax investment loan rate. Repay investment loan: offset above the home loan balance pays down the investment loan first (a guaranteed saving), then buys shares."
+          label="Cash above parity goes to"
+          tip="Only covers cash after the lump is placed: your monthly surplus and any offset above the home loan balance (or your cash buffer, if bigger). Your starting offset below that is never touched, and the lump goes wherever the strategy sends it. Shares: buys unlevered shares in your spouse's name. Debt recycle: new surplus above that floor is paid onto the home loan and redrawn as investment loan buying shares in your name, until the home loan is gone. This is leverage, so it only pays if the shares beat your after-tax investment loan rate. Repay investment loan: pays down the investment loan first (a guaranteed saving), then buys shares."
         >
           <select
             value={h.assumptions.idleOffsetUse ?? "shares"}
@@ -618,8 +618,7 @@ function HouseholdForm({
             }
           >
             <option value="shares">Shares in spouse's name</option>
-            <option value="recycle">Debt recycle, continuously (new surplus only)</option>
-            <option value="recycle_from_start">Debt recycle from the start (includes starting cash)</option>
+            <option value="recycle">Debt-recycled shares in your name (new surplus only)</option>
             <option value="repay_investment">Repay investment loan, then shares</option>
           </select>
         </Field>
