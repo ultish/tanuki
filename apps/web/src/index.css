@@ -1485,6 +1485,13 @@ code {
   list-style: none;
 }
 
+.eco-bar a.eco-self {
+  padding-inline: 0.6rem;
+  background: color-mix(in oklch, oklch(0.8 0.12 85) 22%, transparent);
+  color: oklch(0.9 0.12 85);
+  font-weight: 600;
+}
+
 .eco-dot {
   inline-size: 0.6rem;
   block-size: 0.6rem;

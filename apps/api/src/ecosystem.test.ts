@@ -4,7 +4,16 @@ import type { AddressInfo } from "node:net";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { registerEcosystemRoutes } from "./ecosystem.js";
 
-const ENV = ["RISU_URL", "KAME_URL", "TANUKI_URL"];
+const ENV = [
+  "RISU_PROBE_URL",
+  "KAME_PROBE_URL",
+  "RISU_LINK_URL",
+  "KAME_LINK_URL",
+  "TANUKI_LINK_URL",
+  "RISU_URL",
+  "KAME_URL",
+  "TANUKI_URL",
+];
 const servers: { close: () => void }[] = [];
 const clearEnv = () => ENV.forEach((k) => delete process.env[k]);
 beforeEach(clearEnv);
@@ -37,46 +46,68 @@ const status = async () => {
 };
 
 describe("GET /api/ecosystem-status", () => {
-  it("reports a live sibling up and a stopped sibling down", async () => {
-    process.env.RISU_URL = await listen((c) => c.json({ ok: true }));
-    process.env.KAME_URL = await freeDeadUrl();
+  it("reports a live sibling up and a stopped sibling down, in the shared shape", async () => {
+    process.env.RISU_PROBE_URL = await listen((c) => c.json({ ok: true }));
+    process.env.KAME_PROBE_URL = await freeDeadUrl();
     const { res, body } = await status();
     expect(res.status).toBe(200);
-    const byId = Object.fromEntries(body.apps.map((a: any) => [a.id, a]));
-    expect(byId.risu).toEqual({ id: "risu", name: "risu", url: process.env.RISU_URL, up: true });
-    expect(byId.kame.up).toBe(false);
-    expect(byId.kame.url).toBe(process.env.KAME_URL);
-    expect(byId.tanuki.up).toBe(true);
+    expect(body.risu).toBe("up");
+    expect(body.kame).toBe("down");
+    expect(Object.keys(body).filter((k) => k !== "links").sort()).toEqual(["kame", "risu"]);
   });
 
-  it("reports a sibling answering 500 as down while the others stay up", async () => {
-    process.env.RISU_URL = await listen((c) => c.json({ error: "x" }, 500));
-    process.env.KAME_URL = await listen((c) => c.json({ ok: true }));
+  it("reports a sibling answering 500 as down while the other stays up", async () => {
+    process.env.RISU_PROBE_URL = await listen((c) => c.json({ error: "x" }, 500));
+    process.env.KAME_PROBE_URL = await listen((c) => c.json({ ok: true }));
     const { res, body } = await status();
     expect(res.status).toBe(200);
-    const up = Object.fromEntries(body.apps.map((a: any) => [a.id, a.up]));
-    expect(up).toEqual({ risu: false, tanuki: true, kame: true });
+    expect([body.risu, body.kame]).toEqual(["down", "up"]);
   });
 
   it("reports a hung sibling as down within the timeout, still answering 200", async () => {
-    process.env.RISU_URL = await listen(() => new Promise<Response>(() => {}));
-    process.env.KAME_URL = await listen((c) => c.json({ ok: true }));
+    process.env.RISU_PROBE_URL = await listen(() => new Promise<Response>(() => {}));
+    process.env.KAME_PROBE_URL = await listen((c) => c.json({ ok: true }));
     const t = Date.now();
     const { res, body } = await status();
     expect(Date.now() - t).toBeLessThan(2000);
     expect(res.status).toBe(200);
-    const up = Object.fromEntries(body.apps.map((a: any) => [a.id, a.up]));
-    expect(up).toEqual({ risu: false, tanuki: true, kame: true });
+    expect([body.risu, body.kame]).toEqual(["down", "up"]);
   });
 
-  it("uses the hana-server defaults, and env URLs override them with trailing slash stripped", async () => {
-    process.env.TANUKI_URL = "http://t.example/";
+  it("probes the siblings, not the link names, so links never affect status", async () => {
+    process.env.RISU_PROBE_URL = await listen((c) => c.json({ ok: true }));
+    process.env.KAME_PROBE_URL = await listen((c) => c.json({ ok: true }));
+    process.env.RISU_LINK_URL = "http://nonexistent.invalid";
+    process.env.KAME_LINK_URL = "http://nonexistent.invalid";
     const { body } = await status();
-    const urls = Object.fromEntries(body.apps.map((a: any) => [a.id, a.url]));
-    expect(urls).toEqual({
+    expect([body.risu, body.kame]).toEqual(["up", "up"]);
+  });
+
+  it("links default to the *.hana-server names, overridable with trailing slash stripped", async () => {
+    process.env.TANUKI_LINK_URL = "http://t.example/";
+    const { body } = await status();
+    expect(body.links).toEqual({
       risu: "http://risu.hana-server",
       tanuki: "http://t.example",
       kame: "http://kame.hana-server",
     });
+  });
+
+  it("probes hana's local addresses by default", async () => {
+    const seen: string[] = [];
+    const orig = globalThis.fetch;
+    globalThis.fetch = (async (u: any) => {
+      seen.push(String(u));
+      return new Response("{}");
+    }) as typeof fetch;
+    try {
+      await status();
+    } finally {
+      globalThis.fetch = orig;
+    }
+    expect(seen.sort()).toEqual([
+      "http://127.0.0.1:8788/api/health",
+      "http://127.0.0.1:8791/api/health",
+    ]);
   });
 });

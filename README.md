@@ -68,3 +68,14 @@ Household JSON lives in `data/tanuki.db` (SQLite), along with tracked plans and 
 ```bash
 pnpm test
 ```
+
+## Ecosystem nav bar: probe vs link URLs
+
+`GET /api/ecosystem-status` returns `{"risu":"up|down","kame":"up|down","links":{"risu":…,"tanuki":…,"kame":…}}`. Only the two siblings are probed; tanuki shows as a highlighted plain link with no dot.
+
+| Purpose | Env | Default |
+| --- | --- | --- |
+| Probe `<url>/api/health` (server side, from the container) | `RISU_PROBE_URL`, `KAME_PROBE_URL` | `http://127.0.0.1:8788`, `http://127.0.0.1:8791` (hana's local addresses) |
+| Link the browser opens | `RISU_LINK_URL`, `TANUKI_LINK_URL`, `KAME_LINK_URL` | `http://risu.hana-server`, `http://tanuki.hana-server`, `http://kame.hana-server` |
+
+Containers on hana run with `Network=host` and cannot resolve the `*.hana-server` LAN names, so probing those always reported down. `scripts/deploy-hana.sh` writes the probe URLs into the Quadlet unit (`DEPLOY_RISU_PROBE_URL`, `DEPLOY_KAME_PROBE_URL` override) and leaves the link URLs at their defaults.

@@ -1,18 +1,23 @@
 import { useEffect, useState } from "react";
 
-type EcoApp = { id: string; name: string; url: string; up: boolean };
+type Status = "up" | "down";
+type Eco = {
+  risu: Status;
+  kame: Status;
+  links: { risu: string; tanuki: string; kame: string };
+};
 
 const POLL_MS = 30_000;
 
 export function EcosystemBar() {
-  const [apps, setApps] = useState<EcoApp[] | null>(null);
+  const [eco, setEco] = useState<Eco | null>(null);
 
   useEffect(() => {
     const ctl = new AbortController();
     const load = () =>
       fetch("/api/ecosystem-status", { signal: ctl.signal })
         .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-        .then((d: { apps: EcoApp[] }) => setApps(d.apps))
+        .then((d: Eco) => setEco(d))
         .catch(() => {});
     load();
     const t = setInterval(load, POLL_MS);
@@ -27,21 +32,23 @@ export function EcosystemBar() {
       <a className="eco-brand" href="/">
         hana
       </a>
-      <ul className="eco-links">
-        {(apps ?? []).map((a) => (
-          <li key={a.id}>
-            <a href={a.url}>
-              <span
-                className="eco-dot"
-                data-up={a.up}
-                role="img"
-                aria-label={a.up ? "up" : "down"}
-              />
-              {a.name}
+      {eco && (
+        <ul className="eco-links">
+          <li>
+            <a className="eco-self" href={eco.links.tanuki} aria-current="page">
+              tanuki
             </a>
           </li>
-        ))}
-      </ul>
+          {(["risu", "kame"] as const).map((id) => (
+            <li key={id}>
+              <a href={eco.links[id]}>
+                <span className="eco-dot" data-up={eco[id] === "up"} role="img" aria-label={eco[id]} />
+                {id}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
     </nav>
   );
 }
