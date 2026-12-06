@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   Area,
@@ -1863,6 +1863,15 @@ function FlowPopover({
   at: { top: number; left: number };
   onClose: () => void;
 }) {
+  // Keep the whole popover on screen: measure it, then pull it up so its
+  // bottom edge clears the viewport (its own max-height lets it scroll).
+  const popRef = useRef<HTMLDivElement>(null);
+  const [top, setTop] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const h = popRef.current?.offsetHeight ?? 0;
+    setTop(Math.max(12, Math.min(at.top, window.innerHeight - h - 12)));
+  }, [at.top, month]);
+
   const a = household.assumptions;
   const restricted = household.loan.restrictedOffset ?? 0;
   const label = `${MONTH_NAMES[Number(month.date.slice(5, 7)) - 1]} ${month.date.slice(0, 4)}`;
@@ -1893,7 +1902,12 @@ function FlowPopover({
   return createPortal(
     <>
       <div className="flow-backdrop" onClick={onClose} />
-      <div className="flow-pop" style={{ top: at.top, left: at.left }} role="dialog">
+      <div
+        className="flow-pop"
+        ref={popRef}
+        style={{ top: top ?? at.top, left: at.left, visibility: top == null ? "hidden" : "visible" }}
+        role="dialog"
+      >
         <h4>{label}</h4>
         <p className="flow-sub">Where this month&rsquo;s money went.</p>
 
@@ -1985,7 +1999,7 @@ function HowToDoIt({
     setFlow({
       month,
       at: {
-        top: Math.max(12, Math.min(r.bottom + 6, window.innerHeight - 380)),
+        top: r.bottom + 6,
         left: Math.max(12, Math.min(r.left, window.innerWidth - width - 12)),
       },
     });
