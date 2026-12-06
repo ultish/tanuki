@@ -1,10 +1,26 @@
 import type { Hono } from "hono";
 
-const APPS = [
-  { id: "risu", env: "RISU_URL", fallback: "http://risu.hana-server" },
-  { id: "tanuki", env: "TANUKI_URL", fallback: "http://tanuki.hana-server" },
-  { id: "kame", env: "KAME_URL", fallback: "http://kame.hana-server" },
+export type SiblingStatus = "up" | "down";
+export type EcosystemStatus = {
+  risu: SiblingStatus;
+  kame: SiblingStatus;
+  links: { risu: string; tanuki: string; kame: string };
+};
+
+// Probe URLs are hana's local addresses: containers run with Network=host and
+// cannot resolve the *.hana-server LAN names. Link URLs are what a browser opens.
+const SIBLINGS = [
+  { id: "risu", probeEnv: "RISU_PROBE_URL", probe: "http://127.0.0.1:8788" },
+  { id: "kame", probeEnv: "KAME_PROBE_URL", probe: "http://127.0.0.1:8791" },
 ] as const;
+
+const LINKS = [
+  { id: "risu", env: "RISU_LINK_URL", fallback: "http://risu.hana-server" },
+  { id: "tanuki", env: "TANUKI_LINK_URL", fallback: "http://tanuki.hana-server" },
+  { id: "kame", env: "KAME_LINK_URL", fallback: "http://kame.hana-server" },
+] as const;
+
+const trim = (u: string) => u.replace(/\/+$/, "");
 
 async function probe(base: string, timeoutMs: number): Promise<boolean> {
   try {
@@ -21,14 +37,15 @@ async function probe(base: string, timeoutMs: number): Promise<boolean> {
 export function registerEcosystemRoutes(app: Hono, opts: { timeoutMs?: number } = {}) {
   const timeoutMs = opts.timeoutMs ?? 1500;
   app.get("/api/ecosystem-status", async (c) => {
-    const apps = await Promise.all(
-      APPS.map(async ({ id, env, fallback }) => {
-        const url = (process.env[env] || fallback).replace(/\/+$/, "");
-        const up = id === "tanuki" ? true : await probe(url, timeoutMs);
-        return { id, name: id, url, up };
-      }),
+    const [risu, kame] = await Promise.all(
+      SIBLINGS.map(async ({ probeEnv, probe: fallback }) =>
+        (await probe(trim(process.env[probeEnv] || fallback), timeoutMs)) ? "up" : "down",
+      ),
     );
+    const links = Object.fromEntries(
+      LINKS.map(({ id, env, fallback }) => [id, trim(process.env[env] || fallback)]),
+    ) as EcosystemStatus["links"];
     c.header("cache-control", "no-store");
-    return c.json({ apps });
+    return c.json({ risu, kame, links } satisfies EcosystemStatus);
   });
 }
