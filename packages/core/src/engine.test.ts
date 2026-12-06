@@ -695,6 +695,23 @@ describe("idle offset use", () => {
     expect(day0.offset).toBeCloseTo(0, 0);
   });
 
+  it("recycle_from_start leaves an offset below the loan balance alone", () => {
+    const h = hush({
+      loan: { ...loan, balance: 521_000, offset: 250_000 },
+      assumptions: defaultAssumptions({
+        ...zeroMarket,
+        sweepIdleOffset: true,
+        idleOffsetUse: "recycle_from_start",
+        minimumCash: 30_000,
+      }),
+    });
+    const r = runScenario(h, def("o", { offset: h.lumpSum }));
+    const day0 = r.years[0]!;
+    expect(day0.investmentLoan).toBeCloseTo(0, 0);
+    expect(day0.homeLoan).toBeCloseTo(521_000, 0);
+    expect(day0.offset).toBeCloseTo(250_000 + h.lumpSum, 0);
+  });
+
   it("recycle never drops the offset below the buffer", () => {
     const h = hush({
       loan,

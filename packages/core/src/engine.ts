@@ -688,9 +688,11 @@ export function simulate(
       // Newly generated cash above the buffer is paid onto the home loan and
       // redrawn into the investment split. The offset gives up exactly what the loan
       // drops by, so loan interest is unchanged and the new shares are
-      // funded by deductible debt.
+      // funded by deductible debt. The floor is the same parity floor the
+      // shares path uses: money below the home loan balance is already
+      // earning the loan rate in the offset, so it is not idle.
       const amount = Math.min(
-        Math.max(0, state.offset - liquid),
+        Math.max(0, state.offset - parityFloor()),
         state.homeLoan,
         a.idleOffsetUse === "recycle_from_start" ? Infinity : freshSurplus,
       );
