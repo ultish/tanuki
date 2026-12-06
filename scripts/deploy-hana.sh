@@ -19,6 +19,10 @@ IMAGE="${DEPLOY_IMAGE:-localhost/tanuki:latest}"
 # Every app on hana runs with Network=host, so risu is on localhost. Its
 # LAN name (risu.hana-server) doesn't resolve on hana itself.
 RISU_URL="${DEPLOY_RISU_URL:-http://127.0.0.1:8788}"
+# Nav-bar status probes also use hana's local addresses (same reason). The
+# bar's links stay on the *.hana-server names (the app's built-in defaults).
+RISU_PROBE_URL="${DEPLOY_RISU_PROBE_URL:-http://127.0.0.1:8788}"
+KAME_PROBE_URL="${DEPLOY_KAME_PROBE_URL:-http://127.0.0.1:8791}"
 DRY_RUN=0
 
 usage() {
@@ -35,6 +39,9 @@ Env:
   DEPLOY_REMOTE_DATA   remote sqlite dir   (default: tanuki-data)
   DEPLOY_IMAGE         image tag           (default: localhost/tanuki:latest)
   DEPLOY_RISU_URL      risu's HTTP API     (default: http://127.0.0.1:8788)
+  DEPLOY_RISU_PROBE_URL  nav-bar probe     (default: http://127.0.0.1:8788)
+  DEPLOY_KAME_PROBE_URL  nav-bar probe     (default: http://127.0.0.1:8791)
+Links in the nav bar are not set here: they default to *.hana-server.
 EOF
 }
 
@@ -96,7 +103,7 @@ echo "==> build + start on ${HOST}"
 # shellcheck disable=SC2087
 ssh -o BatchMode=yes "$HOST" \
   env PORT="$PORT" IMAGE="$IMAGE" REMOTE_APP="$REMOTE_APP" REMOTE_DATA="$REMOTE_DATA" \
-    RISU_URL="$RISU_URL" \
+    RISU_URL="$RISU_URL" RISU_PROBE_URL="$RISU_PROBE_URL" KAME_PROBE_URL="$KAME_PROBE_URL" \
   bash -s <<'REMOTE'
 set -euo pipefail
 
@@ -127,6 +134,8 @@ Environment=SERVE_WEB=1
 Environment=NODE_ENV=production
 Environment=WEB_DIST_PATH=/app/apps/web/dist
 Environment=RISU_URL=${RISU_URL}
+Environment=RISU_PROBE_URL=${RISU_PROBE_URL}
+Environment=KAME_PROBE_URL=${KAME_PROBE_URL}
 
 [Service]
 Restart=always
