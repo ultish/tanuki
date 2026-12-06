@@ -596,6 +596,33 @@ function HouseholdForm({
             Invest offset above loan parity
           </Tip>
         </label>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={h.assumptions.offsetCoversInvestmentLoan === true}
+            onChange={(e) => setA({ offsetCoversInvestmentLoan: e.target.checked })}
+          />
+          <Tip text="Your lender links the offset to the investment split too. Offset cash left over after the home loan is fully covered then cuts the investment loan's interest. The interest, and the deduction on it, shrink together, so it's worth about the loan rate times (1 minus your tax rate) after tax. Leave off if your offset only works on the home loan.">
+            Offset also covers the investment loan
+          </Tip>
+        </label>
+        <Field
+          label="Idle offset goes to"
+          tip="Shares: offset above the home loan balance buys unlevered shares in your spouse's name. Debt recycle: cash you generate after the plan starts (your monthly surplus), above your cash buffer, is paid onto the home loan and redrawn as investment loan buying shares in your name, until the home loan is gone. Debt recycle from the start does the same but also converts your starting offset and whatever the lump leaves in it, above the buffer, on day one — that leverages your existing savings. This is leverage — it only pays if the shares beat your after-tax investment loan rate. Repay investment loan: offset above the home loan balance pays down the investment loan first (a guaranteed saving), then buys shares."
+        >
+          <select
+            value={h.assumptions.idleOffsetUse ?? "shares"}
+            disabled={h.assumptions.sweepIdleOffset === false}
+            onChange={(e) =>
+              setA({ idleOffsetUse: e.target.value as typeof h.assumptions.idleOffsetUse })
+            }
+          >
+            <option value="shares">Shares in spouse's name</option>
+            <option value="recycle">Debt recycle, continuously (new surplus only)</option>
+            <option value="recycle_from_start">Debt recycle from the start (includes starting cash)</option>
+            <option value="repay_investment">Repay investment loan, then shares</option>
+          </select>
+        </Field>
         <Field
           label="Living expenses, per month"
           tip="Everything else — food, bills, kids, fun — not otherwise modelled. Comes out of the cash pool every month, along with the loan repayments and the investment-loan interest."

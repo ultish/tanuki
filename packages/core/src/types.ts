@@ -189,8 +189,32 @@ export type Assumptions = {
   refundsToOffset: boolean;
   /** Use NCC bring-forward when TSB allows */
   useNccBringForward: boolean;
-  /** Invest offset above the home loan in unlevered shares */
+  /**
+   * The offset also cuts the investment loan's interest, once it has fully
+   * covered the home loan. Needs a lender that links an offset to the
+   * investment split. The interest, and so the deduction, shrinks with it.
+   */
+  offsetCoversInvestmentLoan: boolean;
+  /** Put idle offset cash to work each month (see `idleOffsetUse`). */
   sweepIdleOffset: boolean;
+  /**
+   * What the idle-offset sweep does with the cash.
+   * - `shares`: offset above the home loan balance buys unlevered growth
+   *   shares in the spouse's name.
+   * - `recycle`: continuous debt recycling of cash the household generates
+   *   after the plan starts. That surplus, above the cash buffer (not above
+   *   the loan: paying offset cash onto the loan lowers both, so parity never
+   *   frees it), is paid onto the home loan and redrawn as investment loan
+   *   buying shares in your name, up to the loan balance. The starting offset
+   *   and the lump's leftovers are never recycled; they follow `shares`, as
+   *   does anything once the home loan is gone.
+   * - `recycle_from_start`: as `recycle`, but from day one: the starting
+   *   offset and the lump's leftovers above the cash buffer are recycled too,
+   *   not just later surplus. Leverages your existing savings.
+   * - `repay_investment`: offset above the home loan balance pays down the
+   *   investment loan first, then the rest goes to `shares`.
+   */
+  idleOffsetUse: IdleOffsetUse;
   /**
    * Everyday cash kept liquid for things the model doesn't itemise. It
    * stays in the offset — still cutting home-loan interest — and simply
@@ -443,6 +467,8 @@ export const HOLDING_KEYS: readonly HoldingKey[] = [
 ];
 
 /** An allocation bucket, or the idle-offset sweep. */
+export type IdleOffsetUse = "shares" | "recycle" | "recycle_from_start" | "repay_investment";
+
 export type FlowKey = BucketId | "sweep";
 export type Flows = Partial<Record<FlowKey, number>>;
 

@@ -659,6 +659,124 @@ describe("idle offset sweep", () => {
   });
 });
 
+describe("idle offset use", () => {
+  const loan = {
+    balance: 100_000,
+    offset: 180_000,
+    annualRate: 0,
+    remainingYears: 25,
+    interestOnly: true,
+  };
+  const withUse = (idleOffsetUse: "shares" | "recycle" | "recycle_from_start" | "repay_investment") =>
+    hush({
+      loan,
+      assumptions: defaultAssumptions({ ...zeroMarket, sweepIdleOffset: true, idleOffsetUse }),
+    });
+
+  it("recycle leaves the starting offset alone and converts later surplus", () => {
+    const h = withUse("recycle");
+    const r = runScenario(h, def("o", { offset: h.lumpSum }));
+    const day0 = r.years[0]!;
+    // Day one: the same as shares mode, nothing recycled.
+    expect(day0.investmentLoan).toBeCloseTo(0, 0);
+    expect(day0.homeLoan).toBeCloseTo(100_000, 0);
+    // Later years: surplus pay is paid onto the loan and redrawn.
+    expect(r.investmentLoan).toBeGreaterThan(0);
+    expect(r.taxableYou).toBeGreaterThan(0);
+    expect(r.homeLoan).toBeLessThan(100_000);
+  });
+
+  it("recycle_from_start also converts the starting offset on day one", () => {
+    const h = withUse("recycle_from_start");
+    const r = runScenario(h, def("o", { offset: h.lumpSum }));
+    const day0 = r.years[0]!;
+    expect(day0.homeLoan).toBeCloseTo(0, 0);
+    expect(day0.investmentLoan).toBeCloseTo(100_000, 0);
+    expect(day0.offset).toBeCloseTo(0, 0);
+  });
+
+  it("recycle never drops the offset below the buffer", () => {
+    const h = hush({
+      loan,
+      assumptions: defaultAssumptions({
+        ...zeroMarket,
+        sweepIdleOffset: true,
+        idleOffsetUse: "recycle",
+        minimumCash: 30_000,
+      }),
+    });
+    const r = runScenario(h, def("o", { offset: h.lumpSum }));
+    for (const y of r.years) expect(y.offset).toBeGreaterThanOrEqual(30_000 - 1);
+  });
+
+  it("recycle with no free cash flow recycles nothing", () => {
+    const h = hush({
+      loan,
+      you: defaultPerson("you", { taxableIncome: 0 }),
+      spouse: defaultPerson("spouse", { taxableIncome: 0 }),
+      assumptions: defaultAssumptions({
+        ...zeroMarket,
+        sweepIdleOffset: true,
+        idleOffsetUse: "recycle",
+      }),
+    });
+    const r = runScenario(h, def("o", { offset: h.lumpSum }));
+    expect(r.investmentLoan).toBeCloseTo(0, 0);
+  });
+
+  it("recycle leaves net wealth where shares puts it when markets are flat and rates are zero", () => {
+    const a = withUse("shares");
+    const b = withUse("recycle");
+    const ra = runScenario(a, def("o", { offset: a.lumpSum }));
+    const rb = runScenario(b, def("o", { offset: b.lumpSum }));
+    expect(rb.netWealth).toBeCloseTo(ra.netWealth, -2);
+  });
+
+  it("repay_investment pays down the investment loan before buying shares", () => {
+    const h = hush({
+      loan,
+      assumptions: defaultAssumptions({
+        ...zeroMarket,
+        sweepIdleOffset: true,
+        idleOffsetUse: "repay_investment",
+      }),
+    });
+    const r = runScenario(h, def("dr", { debt_recycle_you_growth: 50_000, offset: h.lumpSum - 50_000 }));
+    expect(r.investmentLoan).toBeCloseTo(0, 0);
+    expect(r.years[0]!.offset).toBeCloseTo(r.homeLoan, 0);
+  });
+});
+
+describe("offset against the investment loan", () => {
+  const mk = (cover: boolean) =>
+    hush({
+      loan: {
+        balance: 100_000,
+        offset: 200_000,
+        annualRate: 0.06,
+        remainingYears: 25,
+        interestOnly: true,
+      },
+      assumptions: defaultAssumptions({
+        ...zeroMarket,
+        sweepIdleOffset: false,
+        offsetCoversInvestmentLoan: cover,
+      }),
+    });
+  it("only offset beyond the home loan reduces investment interest", () => {
+    const off = mk(false);
+    const on = mk(true);
+    const alloc = { debt_recycle_you_growth: 50_000 };
+    const a = runScenario(off, def("dr", alloc));
+    const b = runScenario(on, def("dr", alloc));
+    expect(a.totalInvestmentInterest).toBeGreaterThan(0);
+    // After the recycle the home loan is 50k against 200k+ offset: all of
+    // the 50k investment loan is covered.
+    expect(b.totalInvestmentInterest).toBeCloseTo(0, 0);
+    expect(b.netWealth).toBeGreaterThan(a.netWealth);
+  });
+});
+
 describe("restricted offset (left uninvested)", () => {
   it("counts in net wealth and still offsets home-loan interest", () => {
     // sweepIdleOffset off, and the loan balance kept well above offset, so

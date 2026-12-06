@@ -1280,7 +1280,13 @@ function Committed({
       <p className="plan-tip">
         Ongoing, from your current settings: salary sacrifice {money(sac.you)} a fortnight for{" "}
         {name("you")} and {money(sac.spouse)} for {name("spouse")}; idle offset{" "}
-        {opening.ongoing.sweepIdleOffset ? "swept into shares" : "left in the offset"}. Change these
+        {!opening.ongoing.sweepIdleOffset
+          ? "left in the offset"
+          : opening.ongoing.idleOffsetUse === "recycle" || opening.ongoing.idleOffsetUse === "recycle_from_start"
+            ? "debt-recycled into shares"
+            : opening.ongoing.idleOffsetUse === "repay_investment"
+              ? "used to repay the investment loan, then swept into shares"
+              : "swept into shares"}. Change these
         under Plans, then re-plan.
       </p>
     </div>

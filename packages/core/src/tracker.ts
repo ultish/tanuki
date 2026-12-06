@@ -2,6 +2,7 @@ import { monthKey, runHousehold, simulate } from "./engine.js";
 import type { RisuLink } from "./risu.js";
 import { addMonthsIso, estimateHybridCgt } from "./tax.js";
 import type {
+  IdleOffsetUse,
   ActualMonth,
   Allocation,
   HoldingKey,
@@ -352,6 +353,7 @@ export type OpeningSummary = {
   ongoing: {
     sacrificeFortnightly: Record<PersonId, number>;
     sweepIdleOffset: boolean;
+    idleOffsetUse: IdleOffsetUse;
   };
 };
 
@@ -404,6 +406,7 @@ export function openingSummary(o: OpeningPosition, h: Household): OpeningSummary
         spouse: h.spouse.extraConcessionalFortnightly,
       },
       sweepIdleOffset: a.sweepIdleOffset,
+      idleOffsetUse: a.idleOffsetUse,
     },
   };
 }

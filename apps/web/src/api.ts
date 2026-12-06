@@ -84,7 +84,9 @@ export type Assumptions = {
   savingsRate: number;
   refundsToOffset: boolean;
   useNccBringForward: boolean;
+  offsetCoversInvestmentLoan: boolean;
   sweepIdleOffset: boolean;
+  idleOffsetUse: "shares" | "recycle" | "recycle_from_start" | "repay_investment";
   minimumCash: number;
   monthlyExpenses: number;
   expenseInflationRate: number;

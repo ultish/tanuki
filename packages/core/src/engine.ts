@@ -662,20 +662,56 @@ export function simulate(
     return a.annualHolidaySpend * expenseGrowth(iso) * (monthsSaving / 12);
   };
 
+  // Cash the household has generated since the plan began and not yet put to
+  // work. Continuous recycling is limited to this: the starting offset and
+  // whatever the scenario leaves in it are the household's own savings, and
+  // stay put. A deficit month (a holiday) draws it back down.
+  let freshSurplus = 0;
+
   const sweepIdleOffset = (acquiredDate: string, holidayProvision = 0) => {
     if (!a.sweepIdleOffset) return;
+    // What must stay liquid: the slice left uninvested, the everyday cash
+    // buffer, and whatever's saved toward the next holiday.
+    const liquid = restrictedOffset + minimumCash + holidayProvision;
     // Floor is whichever protects more right now: enough to fully offset
     // the home loan (so no home-loan interest is being paid), or the money
-    // that has to stay liquid — the slice left uninvested, the everyday
-    // cash buffer, and whatever's saved toward the next holiday. Not the
-    // two rules added together, since money sitting in the account already
-    // counts toward offsetting the loan. Once the loan is smaller than what
-    // must stay liquid (or paid off), that's the floor.
-    const offsetTarget = Math.max(state.homeLoan, restrictedOffset + minimumCash);
-    const floor = a.holidayFundOnTop
-      ? offsetTarget + holidayProvision
-      : Math.max(state.homeLoan, restrictedOffset + minimumCash + holidayProvision);
-    const idle = state.offset - floor;
+    // that has to stay liquid. Not the two rules added together, since
+    // money sitting in the account already counts toward offsetting the
+    // loan. Once the loan is smaller than what must stay liquid (or paid
+    // off), that's the floor.
+    const parityFloor = () =>
+      a.holidayFundOnTop
+        ? Math.max(state.homeLoan, restrictedOffset + minimumCash) + holidayProvision
+        : Math.max(state.homeLoan, liquid);
+
+    if (a.idleOffsetUse === "recycle" || a.idleOffsetUse === "recycle_from_start") {
+      // Newly generated cash above the buffer is paid onto the home loan and
+      // redrawn into the investment split. The offset gives up exactly what the loan
+      // drops by, so loan interest is unchanged and the new shares are
+      // funded by deductible debt.
+      const amount = Math.min(
+        Math.max(0, state.offset - liquid),
+        state.homeLoan,
+        a.idleOffsetUse === "recycle_from_start" ? Infinity : freshSurplus,
+      );
+      if (amount > 0.5) {
+        const loanBefore = state.homeLoan;
+        freshSurplus -= amount;
+        state.offset -= amount;
+        placeDebtRecycle(amount, a.growthAsset, acquiredDate);
+        periodSweptFromOffset += amount;
+        // The bank re-sizes the home repayment over the smaller balance.
+        scheduled *= state.homeLoan / loanBefore;
+      }
+    } else if (a.idleOffsetUse === "repay_investment") {
+      const amount = Math.min(Math.max(0, state.offset - parityFloor()), state.invLoan);
+      if (amount > 0.5) {
+        state.offset -= amount;
+        state.invLoan -= amount;
+      }
+    }
+
+    const idle = state.offset - parityFloor();
     if (idle <= 0.5) return;
     state.offset -= idle;
     periodInvested += idle;
@@ -1066,7 +1102,12 @@ export function simulate(
     yearHomeInterest += home.interest;
     yearHomePayment += home.payment;
 
-    const invInterest = state.invLoan * (invRateAt(prevDate) / 12);
+    // Offset that has already covered the home loan goes on to cut the
+    // investment loan's interest, if the lender links it to that split.
+    const spareOffset = a.offsetCoversInvestmentLoan
+      ? Math.max(0, state.offset - (home.balance + home.principalPaid))
+      : 0;
+    const invInterest = Math.max(0, state.invLoan - spareOffset) * (invRateAt(prevDate) / 12);
     totalInvInterest += invInterest;
     yearInvInterest += invInterest;
 
@@ -1205,6 +1246,7 @@ export function simulate(
     let monthOffsetContribution = 0;
     if (Math.abs(state.cash) > 0.005) {
       monthOffsetContribution = round2(state.cash);
+      freshSurplus = Math.max(0, freshSurplus + monthOffsetContribution);
       state.offset += monthOffsetContribution;
       state.cash = 0;
     }
