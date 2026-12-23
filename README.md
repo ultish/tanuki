@@ -63,7 +63,7 @@ pnpm dev
 - UI: http://localhost:5174
 - API: http://localhost:8790
 
-Household JSON lives in `data/tanuki.db` (SQLite), along with tracked plans and the monthly log. **Save household** writes it; the ranking recalculates as you type. Set `RISU_URL` (e.g. `http://localhost:8787`) to link Risu; on hana-server the deploy script points it at Risu on localhost.
+Household JSON lives in `data/tanuki.db` (SQLite), along with tracked plans and the monthly log. **Save household** writes it; the ranking recalculates as you type. Set `RISU_URL` (e.g. `http://localhost:8787`) to link Risu.
 
 ```bash
 pnpm test
@@ -75,7 +75,5 @@ pnpm test
 
 | Purpose | Env | Default |
 | --- | --- | --- |
-| Probe `<url>/api/health` (server side, from the container) | `RISU_PROBE_URL`, `KAME_PROBE_URL` | `http://127.0.0.1:8788`, `http://127.0.0.1:8791` (hana's local addresses) |
+| Probe `<url>/api/health` (server side, from the container) | `RISU_PROBE_URL`, `KAME_PROBE_URL` | `http://127.0.0.1:8788`, `http://127.0.0.1:8791` |
 | Link the browser opens | `RISU_LINK_URL`, `TANUKI_LINK_URL`, `KAME_LINK_URL` | `http://risu.hana-server`, `http://tanuki.hana-server`, `http://kame.hana-server` |
-
-Containers on hana run with `Network=host` and cannot resolve the `*.hana-server` LAN names, so probing those always reported down. `scripts/deploy-hana.sh` writes the probe URLs into the Quadlet unit (`DEPLOY_RISU_PROBE_URL`, `DEPLOY_KAME_PROBE_URL` override) and leaves the link URLs at their defaults.

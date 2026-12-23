@@ -6,7 +6,7 @@ Tanuki offers kame a small, read-only HTTP API. This page lists every endpoint k
 
 - **Read-only.** Everything kame should call is a `GET`. Any `POST`, `PUT`, `PATCH` or `DELETE` under `/api/v1` returns 405 and changes nothing. Tanuki also has write routes (`PUT /api/household`, `/api/trackers`, `/api/actuals`); they are for the tanuki UI and kame must not call them.
 - **Optional.** Tanuki is the user's own planning tool. kame must work without it and treat its data as a bonus, never a requirement.
-- **Base URL.** `http://<host>:8790`, the default `PORT`. On the home server (hana) that is `http://127.0.0.1:8790` from another app on the same machine, or `http://hana-server.taile9bee4.ts.net:8790` over Tailscale. Examples below use `http://127.0.0.1:8790`.
+- **Base URL.** `http://<host>:8790`, the default `PORT`. Examples below use `http://127.0.0.1:8790`.
 - **Authentication.** As implemented, `/api/v1/*` is open unless the tanuki process has `TANUKI_API_TOKEN` set. When it is set, every `/api/v1` request needs `Authorization: Bearer <token>`, otherwise it gets 401 (see the 401 example). `/api/health` never needs a token. There are no other credentials and no per-user auth.
 - **Versioning.** Every `/api/v1` body has `"version": 1`. Fields may be added within version 1. A removal or rename would come as a new path, not a change here.
 - **Money and rates.** Dollars are plain numbers. Rates are decimals (`0.06` is 6%).

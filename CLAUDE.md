@@ -61,4 +61,4 @@ Single-page React app; the Plans view is in `App.tsx` (household form, scenario 
 
 ### Deployment
 
-`scripts/deploy-hana.sh` and `scripts/hana-backup.sh` deploy this app to the home server (`hana-server`) via Quadlet/Caddy — see the `hana-deploy` skill rather than re-deriving these steps. The `Dockerfile` builds all three workspaces into one image and runs the API (which serves the web build) against a `/data` volume.
+The `Dockerfile` builds all three workspaces into one image and runs the API (which serves the web build) against a `/data` volume.
